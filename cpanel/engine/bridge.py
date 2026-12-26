@@ -38,6 +38,31 @@ STRATEGY_CONFIG = UPSTREAM / "config" / "clean_strategy.json"
 APP_VERSION = "1.0.0"
 MAX_INPUT_BYTES = int(os.environ.get("UNMARK_MAX_INPUT_BYTES", str(32 << 20)))
 LOOPBACK_NAMES = {"127.0.0.1", "localhost", "::1"}
+# Optional external tools (Ghostscript, qpdf, exiftool, c2patool, ffmpeg) parse
+# untrusted files. The hosted copy runs pure Python instead: PATH is pointed at
+# an empty private folder before the engine is imported, so shutil.which()
+# finds nothing. Set UNMARK_ALLOW_HELPERS=1 in the server environment only if
+# you deliberately want them back. (The local gateway does not use this file.)
+ALLOW_HELPERS = os.environ.get("UNMARK_ALLOW_HELPERS", "").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+
+
+def _disable_external_helpers() -> None:
+    if ALLOW_HELPERS:
+        return
+    empty_bin = APP_ROOT / "storage" / "no-helpers"
+    try:
+        empty_bin.mkdir(parents=True, exist_ok=True)
+        os.environ["PATH"] = str(empty_bin)
+    except OSError:
+        # If the empty folder cannot be made, the engine's tool probes simply
+        # behave as before; uploads still work because the Python process is
+        # already running.
+        pass
 
 
 def emit(payload: dict) -> None:
@@ -209,6 +234,7 @@ def main() -> int:
         emit({"ok": False, "error": "The cleaning engine has no writable temporary storage.", "status": 500})
         return 0
 
+    _disable_external_helpers()
     sys.path.insert(0, str(SCRIPTS))
     action = sys.argv[1] if len(sys.argv) > 1 else ""
 
