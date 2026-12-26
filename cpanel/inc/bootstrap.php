@@ -19,6 +19,7 @@ const UNMARK_MAX_BODY_BYTES = 50331648;    // 1.5 x input: same JSON/base64 enve
 const UNMARK_BRIDGE_TIMEOUT = 280;         // seconds; host max_execution_time is 300
 const UNMARK_RATE_LIMIT_MAX = 60;          // API calls (inspect + clean) per IP ...
 const UNMARK_RATE_LIMIT_WINDOW = 600;      // ... per this many seconds (10 minutes)
+const UNMARK_MAX_CONCURRENT = 3;           // inspect/clean jobs running at once (flock slots)
 
 error_reporting(E_ALL);
 ini_set('display_errors', '0');            // never let a PHP warning corrupt JSON
@@ -198,6 +199,42 @@ function unmark_rate_limit_check(): void
             @unlink($old);
         }
     }
+}
+
+/**
+ * At most UNMARK_MAX_CONCURRENT inspect/clean jobs run at once.
+ *
+ * Each running job holds an exclusive non-blocking flock on one slot file in
+ * storage/slots. The handle is kept in $GLOBALS until the request ends, when
+ * PHP closes it and the lock is released automatically (also on a fatal
+ * error). If no slot is free the answer is a 429 with Retry-After, not a
+ * queue. Loopback (local development) and an unwritable storage folder fail open.
+ */
+function unmark_concurrency_acquire(): void
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    if ($ip === '127.0.0.1' || $ip === '::1') {
+        return;
+    }
+    $dir = unmark_root() . '/storage/slots';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return;
+    }
+    for ($slot = 1; $slot <= UNMARK_MAX_CONCURRENT; $slot++) {
+        $handle = @fopen($dir . '/slot-' . $slot . '.lock', 'c');
+        if (is_resource($handle) && @flock($handle, LOCK_EX | LOCK_NB)) {
+            $GLOBALS['unmark_slot_handle'] = $handle;
+            return;
+        }
+        if (is_resource($handle)) {
+            @fclose($handle);
+        }
+    }
+    header('Retry-After: 5');
+    unmark_json(429, [
+        'ok' => false,
+        'error' => 'The cleaner is busy right now. Please try again in a moment.',
+    ]);
 }
 
 /**

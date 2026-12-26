@@ -142,6 +142,8 @@ class GatewayTests(unittest.TestCase):
         # the cPanel subfolder (https://sandgroper.net/aiwatermark/).
         self.assertIn('src="assets/app.js"', page)
         self.assertIn('href="assets/app.css"', page)
+        self.assertIn("MB per file.", page)
+        self.assertIn("How uploads are handled", page)
         self.assertNotIn("http://", page.replace('xmlns="http://www.w3.org/2000/svg"', ""))
 
         for path, ctypes in [

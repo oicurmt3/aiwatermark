@@ -55,6 +55,7 @@ HOSTED_COPY_CHANGES = [
     ),
     ("A local front end for", "A web front end for"),
     (">Local web app<", ">Web app<"),
+    ("Up to 256 MB per file.", "Up to 32 MB per file."),
 ]
 
 

@@ -65,6 +65,61 @@ def _disable_external_helpers() -> None:
         pass
 
 
+# Extensions whose bytes can be checked cheaply before the engine writes a temp
+# file. The values come from the upstream detectors' own format names.
+_IMAGE_MAGIC = {
+    ".png": {"png"},
+    ".jpg": {"jpeg"},
+    ".jpeg": {"jpeg"},
+    ".webp": {"webp"},
+    ".avif": {"avif"},
+    ".heic": {"heic"},
+    ".heif": {"heic"},
+    ".bmp": {"bmp"},
+    ".gif": {"gif"},
+    ".tif": {"tiff"},
+    ".tiff": {"tiff"},
+}
+_BINARY_CONTAINERS = {
+    ".pdf": "pdf",
+    ".docx": "docx",
+    ".xlsx": "xlsx",
+    ".pptx": "pptx",
+    ".odt": "odt",
+    ".epub": "epub",
+}
+
+
+def _check_magic(data: bytes, name: str) -> None:
+    """Refuse content that contradicts a known extension before any disk write.
+
+    This is a cheap sanity gate on top of the upstream classifier (which trusts
+    known extensions first). Text-like formats (md, html, svg, tex...) and
+    unknown extensions are left to the upstream content checks. Detector
+    functions are imported lazily from the vendored engine.
+    """
+    from av_meta import detect_av_format
+    from common import looks_binary
+    from container_meta import detect_container_format
+    from format_dispatch import AV_EXTS, IMAGE_EXTS, TEXT_EXTS
+    from image_meta import detect_format as detect_image_format
+
+    suffix = Path(name).suffix.lower()
+    if suffix in IMAGE_EXTS:
+        actual = detect_image_format(data)
+        if actual == "unknown" or actual not in _IMAGE_MAGIC.get(suffix, set()):
+            raise ValueError(f"The file contents do not match the {suffix} extension.")
+    elif suffix in AV_EXTS:
+        if detect_av_format(data) == "unknown":
+            raise ValueError(f"The file contents do not match the {suffix} extension.")
+    elif suffix in _BINARY_CONTAINERS:
+        if detect_container_format(Path("input"), data) != _BINARY_CONTAINERS[suffix]:
+            raise ValueError(f"The file contents do not match the {suffix} extension.")
+    elif suffix in TEXT_EXTS:
+        if looks_binary(data):
+            raise ValueError("refusing to treat bytes that look like a binary container as text")
+
+
 def emit(payload: dict) -> None:
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     sys.stdout.buffer.write(data)
@@ -265,6 +320,7 @@ def main() -> int:
             raise ValueError(
                 f"That file is too large. The limit is {MAX_INPUT_BYTES // (1024 * 1024)} MB."
             )
+        _check_magic(data, name)
 
         if action == "inspect":
             result = engine._inspect_payload(data, name, body.get("detect") is True)

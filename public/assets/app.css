@@ -447,6 +447,29 @@ button {
   color: var(--ink-soft);
 }
 
+.tool__assurance {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 0 clamp(18px, 3.6vw, 34px) clamp(18px, 3.2vw, 28px);
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.tool__assurance .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+}
+
+.tool__assurance a {
+  color: var(--accent-strong);
+  text-underline-offset: 3px;
+}
+
 /* --------------------------------------------------------------- buttons */
 
 .btn {

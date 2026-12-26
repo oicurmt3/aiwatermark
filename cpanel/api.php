@@ -40,6 +40,7 @@ if ($action === 'inspect' || $action === 'clean') {
         unmark_json(405, ['ok' => false, 'error' => 'Use POST for this endpoint.']);
     }
     unmark_rate_limit_check();
+    unmark_concurrency_acquire();
     $body = unmark_read_json_body();
     $result = unmark_bridge($action, $body);
     unmark_send_bridge($result, false);

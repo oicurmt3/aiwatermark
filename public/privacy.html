@@ -107,6 +107,8 @@
           <li><strong>Private temp work in a random folder.</strong> The engine works in a randomly named folder inside <code>storage/tmp</code>, which sits outside the public URL path and is denied by <code>.htaccess</code>. Your original filename is reduced to a safe basename. The folder is removed when the request ends; if a request is interrupted, a later request sweeps anything older than an hour.</li>
           <li><strong>No external helper programs.</strong> Ghostscript, qpdf, exiftool, c2patool and ffmpeg are disabled for the hosted copy (the engine's PATH points at an empty private folder), so untrusted uploads are handled by the Python engine alone. The local app can still use helper tools you install.</li>
           <li><strong>No shell; inline result.</strong> The API starts the engine with a fixed argument list via <code>proc_open</code> — no shell interprets your data or filename — and the cleaned file comes back inside the JSON response. There is no stored download URL. Server-side paths and temp filenames are stripped from reports.</li>
+          <li><strong>Bounded concurrency.</strong> At most three inspect/clean jobs run at once (non-blocking lock slots); if all are busy the API answers 429 with <code>Retry-After</code> instead of building a queue.</li>
+          <li><strong>Content checks.</strong> Images, audio/video and binary documents must actually carry their format's magic bytes, and binary data posing as text is refused — checked before the engine writes a temp copy.</li>
         </ul>
       </section>
 
