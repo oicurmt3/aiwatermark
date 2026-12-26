@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/guillaumemeyer/watermarks-remover",
+  "commit": "1f8e0f807369e5a988a92ebc3aa5f0b21cfb083a",
+  "ref": "main",
+  "fetched_at_utc": "2026-12-26T10:05:00Z",
+  "tarball": "https://codeload.github.com/guillaumemeyer/watermarks-remover/tar.gz/refs/heads/main",
+  "license": "MIT",
+  "vendored_paths": [
+    "service/scripts",
+    "config/clean_strategy.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "note": "Vendored snapshot of the upstream HTTP service; unmodified. Latest tagged release at fetch time was v0.7.0; main includes later fixes."
+}

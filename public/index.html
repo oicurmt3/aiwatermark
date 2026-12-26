@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unmark — strip AI watermarks from files you own</title>
+  <meta name="description" content="A private, local cleaner for invisible Unicode, C2PA credentials and generator metadata in text, images, documents and media you own.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12130f" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#tool">Skip to the cleaner</a>
+
+  <!-- Inline icon sprite: no external icon font or network request. -->
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.6 2.9 8.3 7 10 4.1-1.7 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M5 12h9M5 18h11"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-5-5 5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 2-2 5 5"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 15v4m-2-2h4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  </svg>
+
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="Unmark home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect class="brand__bg" x="1" y="1" width="30" height="30" rx="9"/>
+        <path class="brand__drop" d="M16 6.3c3.4 4.1 6.3 6.9 6.3 11a6.3 6.3 0 0 1-12.6 0c0-4.1 2.9-6.9 6.3-11Z"/>
+        <path class="brand__slash" d="M7.5 26 24.5 6.5"/>
+      </svg>
+      <span class="brand__name">unmark<span class="brand__dot">.</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a class="site-nav__hide-sm" href="#how">How it works</a>
+      <a class="site-nav__hide-sm" href="#limits">Limits</a>
+      <a href="https://github.com/guillaumemeyer/watermarks-remover" target="_blank" rel="noopener noreferrer">Source
+        <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="#i-external"></use></svg>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <p class="eyebrow-pill"><span class="eyebrow-pill__dot" aria-hidden="true"></span>Private by design — runs on this computer</p>
+      <h1 class="hero__title" id="hero-title">Strip the marks.<span class="hero__em">Keep the work.</span></h1>
+      <p class="hero__lede">Unmark removes invisible AI provenance from files you own — hidden Unicode, C2PA credentials, and generator metadata. No uploads. No accounts. No telemetry.</p>
+      <ul class="hero__formats" aria-label="Handles text, images, documents and media">
+        <li>Text &amp; code</li>
+        <li>Images</li>
+        <li>PDF &amp; Office</li>
+        <li>Audio &amp; video</li>
+      </ul>
+    </section>
+
+    <section class="tool wrap" id="tool" aria-label="Clean a file or text" tabindex="-1">
+      <div class="tool__bar">
+        <div class="tabs" role="tablist" aria-label="Choose what to clean">
+          <button class="tab" type="button" role="tab" id="tab-file" aria-controls="panel-file" aria-selected="true" tabindex="0">
+            <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="#i-file"></use></svg>File
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-text" aria-controls="panel-text" aria-selected="false" tabindex="-1">
+            <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="#i-text"></use></svg>Text
+          </button>
+        </div>
+        <p class="local-note">
+          <svg class="icon icon--sm" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg>
+          <span class="local-note__long">Local only — nothing leaves this computer</span>
+          <span class="local-note__short">Local only</span>
+        </p>
+      </div>
+
+      <div class="tool__panel" role="tabpanel" id="panel-file" aria-labelledby="tab-file">
+        <input type="file" id="file-input" class="visually-hidden" tabindex="-1" aria-hidden="true">
+        <div id="file-flow" class="flow"></div>
+      </div>
+
+      <div class="tool__panel" role="tabpanel" id="panel-text" aria-labelledby="tab-text" hidden>
+        <div id="text-flow" class="flow"></div>
+      </div>
+
+      <noscript>
+        <p class="noscript-note">Unmark needs JavaScript to run in your browser. Nothing is uploaded either way — the work happens on this computer.</p>
+      </noscript>
+    </section>
+
+    <section class="section wrap" id="how" aria-labelledby="how-title">
+      <div class="section__head">
+        <p class="kicker">How it works</p>
+        <h2 class="section__title" id="how-title">A clean copy, in three quiet steps.</h2>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="step__num" aria-hidden="true">01</span>
+          <h3>Check</h3>
+          <p>Unmark reads the file for invisible Unicode, generator tags, C2PA credentials and other embedded provenance — then shows you exactly what it found.</p>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">02</span>
+          <h3>Clean</h3>
+          <p>It removes what it can from a copy, re-scans the result, and tells you what changed — including anything it could not remove.</p>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">03</span>
+          <h3>Download</h3>
+          <p>Save the cleaned copy. Your original is never modified. The file stays on this computer from start to finish.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="wrap" id="limits" aria-labelledby="limits-title">
+      <div class="limits">
+        <div class="limits__intro">
+          <p class="kicker">Honest limits</p>
+          <h2 class="section__title" id="limits-title">What a clean can — and can't — promise.</h2>
+          <p>“No marks found” isn't a certificate of human authorship. Unmark looks for specific, observable traces. It does not guess about everything else.</p>
+        </div>
+        <ul class="limits__list">
+          <li>
+            <h3>Statistical text watermarks</h3>
+            <p>Token-sampling marks live in word choice, not in characters or metadata. Deterministic cleaning doesn't test for or rewrite them. That takes an optional language-model step (Layer B), which is off unless a backend is configured.</p>
+          </li>
+          <li>
+            <h3>Pixel and visible watermarks</h3>
+            <p>Invisible pixel signals and visible logos in images and video need separate, heavier tools. The standard clean strips embedded metadata and document text marks only.</p>
+          </li>
+          <li>
+            <h3>Some formats lean on optional helpers</h3>
+            <p>Structural PDF cleanup is most reliable with qpdf and exiftool; other formats use c2patool, Ghostscript or ffmpeg when present. Without them some formats get a best-effort clean, and results are reported honestly.</p>
+          </li>
+          <li>
+            <h3>Use it on work you own</h3>
+            <p>Removing a provenance mark doesn't change any platform rule or disclosure duty that applies to you. Don't use Unmark to pass off someone else's work as your own.</p>
+          </li>
+        </ul>
+        <p class="install-summary" id="install-summary" aria-live="polite">Checking what this install can do…</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <div class="site-footer__brand">
+      <span class="brand__name brand__name--sm">unmark<span class="brand__dot">.</span></span>
+      <p>A local front end for <a href="https://github.com/guillaumemeyer/watermarks-remover" target="_blank" rel="noopener noreferrer">watermarks-remover</a> by Guillaume Meyer and contributors, used under the MIT licence.</p>
+    </div>
+    <p class="site-footer__meta"><span id="version-line">Local web app</span></p>
+  </footer>
+
+  <div class="sr-only" id="sr-status" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Unmark is a local app. Its web docroot is public/, served by server/app.py.
+# This file is only a backstop in case this whole folder is ever exposed by Apache.
+Require all denied

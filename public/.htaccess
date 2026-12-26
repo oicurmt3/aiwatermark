@@ -1,0 +1,7 @@
+# Apache/LiteSpeed backstop for Unmark's public docroot.
+# Unmark normally serves this folder through its own Python gateway on loopback.
+# Deny dotfiles, but leave /.well-known/ reachable for ACME challenges.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [F,L]
+</IfModule>

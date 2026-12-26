@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Per-request bridge between the cPanel PHP API and the vendored upstream engine.
+
+    python3 bridge.py meta
+    python3 bridge.py inspect   < request.json
+    python3 bridge.py clean     < request.json
+
+The upstream service is unmodified.  This file imports its ``server`` module
+(safe: ``main()`` only runs under ``__main__``) and calls the same
+``_inspect_payload`` / ``_clean_payload`` functions the upstream HTTP API uses.
+That keeps the report shapes and the ``suspicious`` verdict identical to the
+local gateway while avoiding a long-running Python server on shared hosting.
+
+Output is exactly one JSON object on stdout.  Tracebacks go to stderr, which
+the PHP front controller logs; they are never sent to the browser.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import traceback
+from pathlib import Path
+from urllib.parse import urlsplit
+
+HERE = Path(__file__).resolve().parent          # <app>/engine
+APP_ROOT = HERE.parent                          # <app>
+UPSTREAM = HERE / "upstream"                    # vendored watermarks-remover snapshot
+SCRIPTS = UPSTREAM / "service" / "scripts"
+TMP_ROOT = APP_ROOT / "storage" / "tmp"
+STRATEGY_CONFIG = UPSTREAM / "config" / "clean_strategy.json"
+
+APP_VERSION = "1.0.0"
+MAX_INPUT_BYTES = int(os.environ.get("UNMARK_MAX_INPUT_BYTES", str(32 << 20)))
+LOOPBACK_NAMES = {"127.0.0.1", "localhost", "::1"}
+
+
+def emit(payload: dict) -> None:
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+
+
+def _redact(value, needle: str):
+    """Remove the private temp-folder path from every string in a report."""
+    if isinstance(value, str):
+        return value.replace(needle, "").replace(needle.replace("\\", "/"), "")
+    if isinstance(value, list):
+        return [_redact(item, needle) for item in value]
+    if isinstance(value, dict):
+        return {key: _redact(item, needle) for key, item in value.items()}
+    return value
+
+
+def _sanitize(payload: dict) -> dict:
+    report = payload.get("report")
+    if isinstance(report, dict):
+        for key in ("path", "input", "output"):
+            report.pop(key, None)
+        payload["report"] = _redact(report, str(TMP_ROOT))
+    return payload
+
+
+def _truthy(value: str | None) -> bool:
+    return (value or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _layer_b_status() -> dict:
+    """Same readiness check as the local gateway; no network or model calls."""
+    backend = os.environ.get("WATERMARKS_REWRITE_BACKEND", "print-prompt").strip()
+    reasons: list[str] = []
+    if backend not in ("openai-compatible", "ollama"):
+        reasons.append("no rewrite backend is configured")
+    else:
+        if not os.environ.get("WATERMARKS_REWRITE_MODEL"):
+            reasons.append("WATERMARKS_REWRITE_MODEL is not set")
+        base_url = os.environ.get("WATERMARKS_REWRITE_BASE_URL", "").strip()
+        if not base_url:
+            reasons.append("WATERMARKS_REWRITE_BASE_URL is not set")
+        if backend == "openai-compatible" and not os.environ.get("WATERMARKS_REWRITE_API_KEY"):
+            reasons.append("WATERMARKS_REWRITE_API_KEY is not set")
+        if base_url:
+            host = (urlsplit(base_url).hostname or "").lower()
+            if host not in LOOPBACK_NAMES and not _truthy(
+                os.environ.get("WATERMARKS_REWRITE_ALLOW_REMOTE")
+            ):
+                reasons.append(
+                    "the configured model is remote; set WATERMARKS_REWRITE_ALLOW_REMOTE=1 to allow it"
+                )
+
+    strategy_path = Path(os.environ.get("WATERMARKS_CLEAN_STRATEGY_FILE") or STRATEGY_CONFIG)
+    tactics: list[str] = []
+    try:
+        spec = json.loads(strategy_path.read_text(encoding="utf-8")).get("default_strategy")
+        if not spec:
+            reasons.append("no default rewrite strategy is configured")
+        else:
+            tactics = [part.split("@", 1)[0].strip() for part in spec.split(",") if part.strip()]
+    except (OSError, ValueError):
+        reasons.append("the rewrite strategy file could not be read")
+
+    if "mlm" in tactics and importlib.util.find_spec("transformers") is None:
+        reasons.append("the default strategy's MLM step needs the optional transformers package")
+
+    available = not reasons
+    remote = False
+    if available and backend in ("openai-compatible", "ollama"):
+        host = (urlsplit(os.environ.get("WATERMARKS_REWRITE_BASE_URL", "")).hostname or "").lower()
+        remote = host not in LOOPBACK_NAMES
+    return {
+        "available": available,
+        "remote": remote,
+        "reason": "; ".join(reasons) if reasons else None,
+    }
+
+
+def _upstream_info() -> dict:
+    try:
+        info = json.loads((UPSTREAM / "UPSTREAM.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        info = {}
+    commit = str(info.get("commit", ""))
+    return {
+        "repository": info.get("repository", "https://github.com/guillaumemeyer/watermarks-remover"),
+        "commit": commit,
+        "shortCommit": commit[:7],
+        "license": info.get("license", "MIT"),
+    }
+
+
+def _build_meta(engine) -> dict:
+    return {
+        "ok": True,
+        "app": {"name": "Unmark", "version": APP_VERSION},
+        "upstream": {
+            **_upstream_info(),
+            "name": "watermarks-remover",
+            "version": getattr(engine, "VERSION", "dev"),
+        },
+        "capabilities": engine.capabilities(),
+        "layer_b": _layer_b_status(),
+    }
+
+
+def _clean_options(engine, raw) -> dict:
+    """Validate options like the local gateway, then let upstream validate rules."""
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError("'options' must be an object.")
+    clean: dict = {}
+    for key, value in raw.items():
+        expected = engine.ALLOWED_CLEAN_OPTIONS.get(key)
+        if expected is None:
+            raise ValueError(f"Unknown cleaning option: {key}")
+        if expected is bool:
+            if not isinstance(value, bool):
+                raise ValueError(f"Option '{key}' must be true or false.")
+        elif not isinstance(value, str):
+            raise ValueError(f"Option '{key}' must be a string.")
+        clean[key] = value
+    # The local webapp's safe default: deterministic Layer A cleaning for text.
+    # Layer B must be opted into with an explicit layer_b:true or a strategy.
+    if "layer_b" not in clean and "strategy" not in clean:
+        clean["layer_b"] = False
+    return engine._parse_clean_options(clean)
+
+
+def main() -> int:
+    sys.dont_write_bytecode = True
+    os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+
+    try:
+        TMP_ROOT.mkdir(parents=True, exist_ok=True)
+        tempfile.tempdir = str(TMP_ROOT)
+    except OSError:
+        traceback.print_exc(file=sys.stderr)
+        emit({"ok": False, "error": "The cleaning engine has no writable temporary storage.", "status": 500})
+        return 0
+
+    sys.path.insert(0, str(SCRIPTS))
+    action = sys.argv[1] if len(sys.argv) > 1 else ""
+
+    try:
+        import server as engine
+    except Exception:
+        traceback.print_exc(file=sys.stderr)
+        emit({"ok": False, "error": "The cleaning engine could not start on this server.", "status": 500})
+        return 0
+
+    try:
+        if action == "meta":
+            emit(_build_meta(engine))
+            return 0
+        if action not in ("inspect", "clean"):
+            emit({"ok": False, "error": "Not found.", "status": 404})
+            return 0
+
+        try:
+            body = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise ValueError("The request body is not valid JSON.") from None
+        if not isinstance(body, dict):
+            raise ValueError("The request body must be a JSON object.")
+
+        data, name = engine._decode_input(body)
+        if len(data) > MAX_INPUT_BYTES:
+            raise ValueError(
+                f"That file is too large. The limit is {MAX_INPUT_BYTES // (1024 * 1024)} MB."
+            )
+
+        if action == "inspect":
+            result = engine._inspect_payload(data, name, body.get("detect") is True)
+        else:
+            options = _clean_options(engine, body.get("options", {}))
+            result = engine._clean_payload(data, name, options)
+        emit(_sanitize(result))
+    except ValueError as exc:
+        emit({"ok": False, "error": str(exc), "status": 400})
+    except Exception:
+        traceback.print_exc(file=sys.stderr)
+        emit({"ok": False, "error": "The cleaning engine hit an unexpected error.", "status": 500})
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

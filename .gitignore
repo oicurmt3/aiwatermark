@@ -1,0 +1,22 @@
+# Runtime data: temp copies, logs, test artifacts. Never commit these.
+storage/
+
+# Assembled cPanel upload folder (build with scripts/build_cpanel.py).
+dist/
+
+# Local agent notes contain internal host details; keep them in the working copy only.
+AGENTS.md
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local scratch
+_download/
+
+# Editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
