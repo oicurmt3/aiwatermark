@@ -664,12 +664,12 @@ def _open_browser(url: str) -> None:
         pass
 
 
-def _sweep_stale_temp(max_age_seconds: float = 3600) -> None:
+def _sweep_stale_temp(max_age_seconds: float = 900) -> None:
     """Best-effort cleanup of temp folders a hard-killed earlier run left behind.
 
     Normal runs remove their own temp folders as each request finishes. Only
     old leftovers inside our own dedicated ``storage/tmp`` folder are touched;
-    a running clean that is younger than an hour is left alone.
+    a running clean that is younger than 15 minutes is left alone.
     """
     cutoff = time.time() - max_age_seconds
     try:

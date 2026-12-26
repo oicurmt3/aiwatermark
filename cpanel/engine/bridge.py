@@ -251,13 +251,14 @@ def _clean_options(engine, raw) -> dict:
     return engine._parse_clean_options(clean)
 
 
-def _sweep_stale_temp(max_age_seconds: float = 3600) -> None:
+def _sweep_stale_temp(max_age_seconds: float = 900) -> None:
     """Remove temp folders left behind by a hard-killed or interrupted request.
 
     Normal requests remove their own ``TemporaryDirectory`` at the end (the
-    upstream code does this). This sweep is the safety net: it only touches
-    entries in our dedicated ``storage/tmp`` that are older than one hour, so a
-    request that is still running is never disturbed.
+    upstream code does this). This sweep is the safety net: it runs before any
+    request is processed and only touches entries in our dedicated
+    ``storage/tmp`` that are older than 15 minutes, so a request that is still
+    running is never disturbed.
     """
     cutoff = time.time() - max_age_seconds
     try:
@@ -283,6 +284,10 @@ def main() -> int:
     try:
         TMP_ROOT.mkdir(parents=True, exist_ok=True)
         tempfile.tempdir = str(TMP_ROOT)
+        try:
+            os.chmod(TMP_ROOT, 0o700)  # POSIX: owner-only access to the temp root
+        except OSError:
+            pass
         _sweep_stale_temp()
     except OSError:
         traceback.print_exc(file=sys.stderr)
