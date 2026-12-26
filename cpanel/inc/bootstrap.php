@@ -17,6 +17,8 @@ const UNMARK_APP_VERSION = '1.0.0';
 const UNMARK_MAX_INPUT_BYTES = 33554432;   // 32 MiB (uploaded file, decoded)
 const UNMARK_MAX_BODY_BYTES = 50331648;    // 1.5 x input: same JSON/base64 envelope rule as the local gateway
 const UNMARK_BRIDGE_TIMEOUT = 280;         // seconds; host max_execution_time is 300
+const UNMARK_RATE_LIMIT_MAX = 60;          // API calls (inspect + clean) per IP ...
+const UNMARK_RATE_LIMIT_WINDOW = 600;      // ... per this many seconds (10 minutes)
 
 error_reporting(E_ALL);
 ini_set('display_errors', '0');            // never let a PHP warning corrupt JSON
@@ -118,6 +120,84 @@ function unmark_origin_allowed(): bool
         return false;
     }
     return true;
+}
+
+/**
+ * Simple fixed-window rate limit for the two heavy endpoints (inspect/clean).
+ *
+ * One small counter file per address in storage/ratelimit, named with a
+ * keyed SHA-256 of the IP (random site salt), so no raw IP is written to it.
+ * Counters cover a 10-minute window and idle files are removed after 20
+ * minutes. Loopback is never limited (it is only local development traffic).
+ *
+ * The limiter fails open if storage is not writable: a broken counter must not
+ * take the whole service down.
+ */
+function unmark_rate_limit_check(): void
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    if ($ip === '' || $ip === '127.0.0.1' || $ip === '::1') {
+        return;
+    }
+
+    $storage = unmark_root() . '/storage';
+    $dir = $storage . '/ratelimit';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return;
+    }
+
+    $salt = @file_get_contents($storage . '/ratelimit.salt');
+    if (!is_string($salt) || strlen($salt) < 16) {
+        $salt = bin2hex(random_bytes(16));
+        @file_put_contents($storage . '/ratelimit.salt', $salt, LOCK_EX);
+        @chmod($storage . '/ratelimit.salt', 0600);
+    }
+
+    $file = $dir . '/' . hash('sha256', $salt . '|' . $ip) . '.json';
+    $handle = @fopen($file, 'c+');
+    if (!is_resource($handle)) {
+        return;
+    }
+
+    $now = time();
+    $allowed = true;
+    $retry = 0;
+    if (@flock($handle, LOCK_EX)) {
+        $raw = stream_get_contents($handle);
+        $data = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+        if (!is_array($data) || !isset($data['start'], $data['count'])
+            || !is_int($data['start']) || !is_int($data['count'])
+            || $now < $data['start'] || $now - $data['start'] >= UNMARK_RATE_LIMIT_WINDOW) {
+            $data = ['start' => $now, 'count' => 0];
+        }
+        $data['count']++;
+        if ($data['count'] > UNMARK_RATE_LIMIT_MAX) {
+            $allowed = false;
+            $retry = max(1, UNMARK_RATE_LIMIT_WINDOW - ($now - $data['start']));
+        }
+        rewind($handle);
+        ftruncate($handle, 0);
+        fwrite($handle, (string) json_encode($data));
+        fflush($handle);
+        flock($handle, LOCK_UN);
+    }
+    fclose($handle);
+
+    if (!$allowed) {
+        header('Retry-After: ' . $retry);
+        unmark_json(429, [
+            'ok' => false,
+            'error' => 'Too many requests from this address. Please wait a few minutes and try again.',
+        ]);
+    }
+
+    // Drop counters that have been idle for more than two windows.
+    foreach ((array) glob($dir . '/*.json') as $old) {
+        $modified = @filemtime($old);
+        if (is_int($modified) && $modified < $now - (2 * UNMARK_RATE_LIMIT_WINDOW)) {
+            @unlink($old);
+        }
+    }
 }
 
 /**

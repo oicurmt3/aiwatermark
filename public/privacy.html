@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy — Unmark</title>
+  <meta name="description" content="How Unmark handles the files and text you check: what is received, how long it is kept, what the hosting logs contain, and how the local app differs.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12130f" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/privacy.css">
+</head>
+<body>
+  <a class="skip-link" href="#policy">Skip to the policy</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="Unmark home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect class="brand__bg" x="1" y="1" width="30" height="30" rx="9"/>
+        <path class="brand__drop" d="M16 6.3c3.4 4.1 6.3 6.9 6.3 11a6.3 6.3 0 0 1-12.6 0c0-4.1 2.9-6.9 6.3-11Z"/>
+        <path class="brand__slash" d="M7.5 26 24.5 6.5"/>
+      </svg>
+      <span class="brand__name">unmark<span class="brand__dot">.</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="./">Back to Unmark</a>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap">
+    <article class="privacy" id="policy" aria-labelledby="privacy-title">
+      <p class="kicker">Privacy &amp; data handling</p>
+      <h1 id="privacy-title">What happens to your files.</h1>
+      <p class="privacy__lede">Unmark is built to do one job without keeping a record of it. This page explains what the hosted copy at <strong>sandgroper.net/aiwatermark</strong> receives, how long it keeps it, and how the local app differs.</p>
+      <p class="privacy__updated">Last updated: 26 December 2026</p>
+
+      <div class="privacy__facts" role="list" aria-label="Privacy at a glance">
+        <div class="privacy__fact" role="listitem">
+          <span class="privacy__fact-mark" aria-hidden="true">01</span>
+          <strong>No account, no history</strong>
+          <p>Nothing to sign up for, and no saved list of what you checked.</p>
+        </div>
+        <div class="privacy__fact" role="listitem">
+          <span class="privacy__fact-mark" aria-hidden="true">02</span>
+          <strong>Processed, then discarded</strong>
+          <p>Uploads are deleted when the request finishes — normally within seconds.</p>
+        </div>
+        <div class="privacy__fact" role="listitem">
+          <span class="privacy__fact-mark" aria-hidden="true">03</span>
+          <strong>No tracking</strong>
+          <p>No cookies, analytics, ads, third-party fonts or pixels.</p>
+        </div>
+      </div>
+
+      <section aria-labelledby="received-title">
+        <h2 id="received-title">What is received</h2>
+        <p>When you press <strong>Check</strong> or <strong>Clean</strong> on the hosted copy, your browser sends the file you chose (or the text you pasted) and its filename over HTTPS to the sandgroper.net web server. The server also sees your IP address and ordinary request details from the connection. You do not create an account and we do not ask for your name or email address.</p>
+        <p>The file is handed to a short-lived local Python process, which inspects or cleans it using the same open-source engine as the local app. The result is sent back to your browser. The cleaned copy exists on the server only for that request; your download goes straight to your device.</p>
+      </section>
+
+      <section aria-labelledby="retention-title">
+        <h2 id="retention-title">How long it is kept</h2>
+        <div class="privacy__table-wrap">
+          <table class="privacy__table">
+            <caption class="sr-only">Data, purpose and retention for the hosted copy</caption>
+            <thead>
+              <tr><th scope="col">Data</th><th scope="col">Why</th><th scope="col">How long</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Your uploaded file or pasted text</th>
+                <td>To inspect it and produce a cleaned copy.</td>
+                <td>Held in memory and in a private temp folder under the app while the request runs. Deleted when the request finishes — normally within seconds. If a request is interrupted, any leftover older than one hour is removed by a later request.</td>
+              </tr>
+              <tr>
+                <th scope="row">Check results and the cleaned copy</th>
+                <td>To show the result and let you download it.</td>
+                <td>Shown in your browser only. The server keeps no copy once the response has been sent. Nothing is saved in a database or history.</td>
+              </tr>
+              <tr>
+                <th scope="row">Rate-limit counter</th>
+                <td>To stop a single address from abusing the service.</td>
+                <td>A small file holding a count and window start, keyed by a one-way hash of your IP address (with a random site salt). No raw IP is stored in it. It covers a 10-minute window and is removed after about 20 minutes without use.</td>
+              </tr>
+              <tr>
+                <th scope="row">Web-server access logs</th>
+                <td>Ordinary operation and security of the hosting account.</td>
+                <td>Kept by the hosting provider, not by this app. They can include IP address, time, requested URL, status and user-agent. The app does not write its own access log and does not put file contents or pasted text into logs.</td>
+              </tr>
+              <tr>
+                <th scope="row">Error logs</th>
+                <td>To diagnose a failed request.</td>
+                <td>If the engine errors, PHP's error log on the hosting account may record technical details such as file paths and a traceback. It does not record the contents of your file. Kept by the hosting account's normal log rotation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="sharing-title">
+        <h2 id="sharing-title">Who else sees it</h2>
+        <ul>
+          <li><strong>No third parties.</strong> We do not sell, share or send your files to any other service. The page loads no third-party scripts, fonts, analytics or tracking pixels.</li>
+          <li><strong>The hosting provider</strong> (VentraIP / cPanel) carries the traffic and keeps the standard server logs described above under its own policies.</li>
+          <li><strong>External links only on click.</strong> The only outbound links go to the open-source project on GitHub. Nothing is sent there unless you follow a link.</li>
+          <li><strong>Language models (Layer B).</strong> The hosted copy has Layer B disabled, so no text is sent to an AI provider. In the local app, Layer B is off unless you configure a model backend yourself; if you point it at a remote model, the text you choose to clean is sent to that address and the UI warns you. The hosted copy never enables it.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="choices-title">
+        <h2 id="choices-title">Your choices</h2>
+        <p>Because there is no account and no stored history, there is nothing to export or delete after a request. If you have a question about this notice, believe a log or temp file contains something it should not, or want to report a problem, please open an issue at <a href="https://github.com/oicurmt3/aiwatermark/issues" target="_blank" rel="noopener noreferrer">github.com/oicurmt3/aiwatermark/issues</a>. Please do not put sensitive personal data in a public issue.</p>
+        <p>To avoid sending a file anywhere, use the local app instead of this hosted copy.</p>
+      </section>
+
+      <section aria-labelledby="local-title">
+        <h2 id="local-title">The local app is different</h2>
+        <p>When you run Unmark with <code>run.cmd</code>, it starts a server on <strong>127.0.0.1</strong> (your own computer). Your files stay there. There is no upload to sandgroper.net and no Layer B or other network service is called unless you configure one. The local app keeps its own temporary files under <code>storage\tmp</code> and cleans old leftovers when it next starts. This privacy page can be opened from the local app's footer too; the hosted paragraphs describe that hosted copy, not the local one.</p>
+      </section>
+
+      <section aria-labelledby="changes-title">
+        <h2 id="changes-title">Changes and scope</h2>
+        <p>This notice is part of the open-source project, so you can see exactly what the code does and how this page changes over time. It describes the app's own handling of data; the hosting provider's own policies also apply to the server it runs on.</p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer wrap">
+    <div class="site-footer__brand">
+      <span class="brand__name brand__name--sm">unmark<span class="brand__dot">.</span></span>
+      <p>A web front end for <a href="https://github.com/guillaumemeyer/watermarks-remover" target="_blank" rel="noopener noreferrer">watermarks-remover</a> by Guillaume Meyer and contributors, used under the MIT licence. <a href="./">Back to Unmark</a>.</p>
+    </div>
+    <p class="site-footer__meta">Privacy &amp; data handling · 26 Dec 2026</p>
+  </footer>
+</body>
+</html>

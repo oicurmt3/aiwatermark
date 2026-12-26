@@ -20,8 +20,10 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import tempfile
+import time
 import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -169,6 +171,31 @@ def _clean_options(engine, raw) -> dict:
     return engine._parse_clean_options(clean)
 
 
+def _sweep_stale_temp(max_age_seconds: float = 3600) -> None:
+    """Remove temp folders left behind by a hard-killed or interrupted request.
+
+    Normal requests remove their own ``TemporaryDirectory`` at the end (the
+    upstream code does this). This sweep is the safety net: it only touches
+    entries in our dedicated ``storage/tmp`` that are older than one hour, so a
+    request that is still running is never disturbed.
+    """
+    cutoff = time.time() - max_age_seconds
+    try:
+        entries = list(TMP_ROOT.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            if entry.stat().st_mtime >= cutoff:
+                continue
+            if entry.is_dir():
+                shutil.rmtree(entry, ignore_errors=True)
+            else:
+                entry.unlink(missing_ok=True)
+        except OSError:
+            continue
+
+
 def main() -> int:
     sys.dont_write_bytecode = True
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
@@ -176,6 +203,7 @@ def main() -> int:
     try:
         TMP_ROOT.mkdir(parents=True, exist_ok=True)
         tempfile.tempdir = str(TMP_ROOT)
+        _sweep_stale_temp()
     except OSError:
         traceback.print_exc(file=sys.stderr)
         emit({"ok": False, "error": "The cleaning engine has no writable temporary storage.", "status": 500})

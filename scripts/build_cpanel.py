@@ -82,6 +82,8 @@ def main() -> int:
     html = (PUBLIC / "index.html").read_text(encoding="utf-8")
     hosted = hosted_html(html)
     (OUT / "index.html").write_text(hosted, encoding="utf-8", newline="\n")
+    # The privacy page describes both modes, so the same page works locally and hosted.
+    shutil.copy2(PUBLIC / "privacy.html", OUT / "privacy.html")
     shutil.copytree(PUBLIC / "assets", OUT / "assets", ignore=shutil.ignore_patterns("__pycache__"))
 
     # cPanel backend.
@@ -109,6 +111,8 @@ def main() -> int:
         raise SystemExit("built app.js still contains an absolute /api/ path")
     if 'src="/assets/' in hosted or 'href="/assets/' in hosted:
         raise SystemExit("built index.html still uses absolute /assets/ paths")
+    if 'href="privacy.html"' not in hosted or not (OUT / "privacy.html").is_file():
+        raise SystemExit("built page is missing the privacy notice link/page")
     junk = [p for p in OUT.rglob("*") if p.name == "__pycache__" or p.suffix == ".pyc"]
     if junk:
         raise SystemExit(f"build contains cache junk: {junk[:3]}")

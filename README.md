@@ -5,6 +5,10 @@ A private web app for [watermarks-remover](https://github.com/guillaumemeyer/wat
 - **Local app** — `run.cmd` starts it at <http://127.0.0.1:8770/>. Files stay on your computer. Limit per file: 256 MB. Most of this README describes the local app; the [hosted deployment](#hosted-deployment-cpanel) section covers the differences.
 - **Hosted copy** — <https://sandgroper.net/aiwatermark/> runs on the sandgroper.net server. Files are uploaded there to be processed and are not stored. Limit per file: 32 MB. It is public: anyone with the URL can use it, so use the local app for anything confidential.
 
+The full [privacy & data handling notice](public/privacy.html) — also live at <https://sandgroper.net/aiwatermark/privacy.html> — explains what is received, how long it is kept, what the hosting logs contain and how the local app differs.
+
+![Unmark privacy & data handling notice](docs/screenshots/privacy.png)
+
 ![Unmark's start screen (local app)](docs/screenshots/home.png)
 
 ## Start it
@@ -106,15 +110,17 @@ Optional helper tools (`exiftool`, `qpdf`, `c2patool`, `ghostscript`, `ffmpeg`) 
 
 - A file you check there is **uploaded over HTTPS to the sandgroper.net cPanel account** and processed on that server. The UI wording on the hosted copy says so (files are “processed on this server, not stored”) instead of claiming they stay on your computer.
 - Nothing is written to a database; there is no account or history. The PHP API runs the vendored engine as a short-lived Python 3.12 process per request (`proc_open`). The engine works in `storage/tmp` inside the app folder (denied by `.htaccess` + rewrite rule) and removes it when the request finishes.
-- The hosted page also loads no CDN, webfont, analytics, or third-party script. `inc/`, `engine/` and `storage/` are not web-readable (403); CSP and the other security headers come from the app's `.htaccess`. The API rejects cross-origin POSTs, wrong content types and oversized bodies, and reports have server paths removed.
+- If a request is interrupted, the next hosted request removes any temp entry older than an hour (the bridge sweeps `storage/tmp` before doing its work).
+- `inspect` and `clean` are limited per address to **60 calls per 10 minutes**; each counter is a small file keyed by a salted one-way hash of the IP, and idle counters are removed after about 20 minutes. Loopback (local development) is exempt. The hosted page also loads no CDN, webfont, analytics, or third-party script. `inc/`, `engine/` and `storage/` are not web-readable (403); CSP and the other security headers come from the app's `.htaccess`. The API rejects cross-origin POSTs, wrong content types and oversized bodies, and reports have server paths removed. The browser-side text is inserted with `textContent`, never raw HTML.
 - The hosted copy is **public**: anyone with the URL can use it and there is no login. It accepts files up to 32 MB. Don't send confidential material there — use the local app for that. Layer B is not configured on the hosted copy either.
+- The hosted page carries a **Privacy & data handling** link in its footer. The notice covers retention, hosting access logs, error logs, the rate-limit counter and the fact that Layer B is off; it lives in [public/privacy.html](public/privacy.html) and is served at `/aiwatermark/privacy.html`.
 
 ## Files
 
 ```text
 run.cmd                     launcher (finds py -3 or python)
 public/                     the web docroot served by the gateway
-  index.html, assets/app.css, assets/app.js, assets/favicon.svg
+  index.html, privacy.html, assets/app.css, assets/app.js, assets/privacy.css, assets/favicon.svg
   .htaccess                 dotfile-deny backstop if Apache ever serves this folder
 server/app.py               stdlib gateway: static files, /api/* proxy, process lifecycle, guards
 server/runner.py            launches the unmodified engine with safe temp-dir handling
@@ -123,7 +129,7 @@ scripts/build_cpanel.py     assembles dist/cpanel from public/ + cpanel/ + vendo
 dist/cpanel/                built upload folder (gitignored)
 vendor/watermarks-remover/  pinned upstream snapshot (service scripts, config, LICENSE, README)
   UPSTREAM.json             repo, commit, fetch date, provenance
-tests/test_api.py           18 stdlib integration tests (local gateway or live HTTPS URL)
+tests/test_api.py           19 stdlib integration tests (local gateway or live HTTPS URL)
 tests/e2e_playwright.py     optional full browser walkthrough (Playwright)
 tests/fixtures/             sample files used by the tests
 storage/                    runtime only (gitignored): tmp/, e2e artifacts, deploy scratch
@@ -141,8 +147,8 @@ Live: **<https://sandgroper.net/aiwatermark/>** — the app folder is `/home/per
 
 The account does **not** have cPanel's Passenger / "Setup Python App" feature (`PassengerApps` is denied), so the hosted copy is a PHP front end for the same vendored engine:
 
-- `public/` is the one shared frontend. `scripts/build_cpanel.py` swaps the local-only wording for truthful hosted wording (no "runs on this computer" claim; the page says files are processed on the server, not stored) and adds the PHP/engine files. `dist/cpanel/` is the exact 51-file upload folder (~1 MB).
-- `cpanel/api.php` + `cpanel/inc/bootstrap.php` serve the same-origin `api/meta`, `api/inspect` and `api/clean` endpoints. They check the Host, same-origin POSTs, content type and the 32 MiB limit, then run `cpanel/engine/bridge.py` through `proc_open` (the host disables `exec`/`shell_exec`, but `proc_open` works). The bridge imports the upstream `server` module and calls its `_inspect_payload` / `_clean_payload` functions, so the report shape and `suspicious` verdict match the local gateway. Text cleaning still defaults to `layer_b: false`.
+- `public/` is the one shared frontend. `scripts/build_cpanel.py` swaps the local-only wording for truthful hosted wording (no "runs on this computer" claim; the page says files are processed on the server, not stored) and adds the PHP/engine files. `dist/cpanel/` is the exact 53-file upload folder (~1.1 MB); it includes the shared privacy page at `/privacy.html`.
+- `cpanel/api.php` + `cpanel/inc/bootstrap.php` serve the same-origin `api/meta`, `api/inspect` and `api/clean` endpoints. They check the Host, same-origin POSTs, content type and the 32 MiB limit, apply a per-IP rate limit (60 inspect/clean calls per 10 minutes) and then run `cpanel/engine/bridge.py` through `proc_open` (the host disables `exec`/`shell_exec`, but `proc_open` works). The bridge imports the upstream `server` module and calls its `_inspect_payload` / `_clean_payload` functions, so the report shape and `suspicious` verdict match the local gateway. Text cleaning still defaults to `layer_b: false`.
 - `engine/upstream/` is the same pinned upstream snapshot (`.py` scripts, strategy config, license, `UPSTREAM.json`). `inc/`, `engine/` and `storage/` are denied by `.htaccess` plus a rewrite rule; CSP and the other security headers live in `cpanel/.htaccess`. `storage/tmp` is the only writable temp area and is emptied as each request ends.
 - Host facts at deploy (2026-12-26): PHP 8.3.38 on LiteSpeed, Python **3.12.16** at `/opt/alt/python312/bin/python3.12`, `post_max_size` 128 MB, `memory_limit` 256 MB, `max_execution_time` 300 s. The hosted limit is **32 MiB per file** (48 MiB JSON envelope; bridge deadline 280 s); the local app keeps 256 MiB.
 - Hosted capabilities at deploy: **Ghostscript found**; `c2patool`, `exiftool`, `qpdf`, `ffmpeg` not found; Layer B not configured.
@@ -167,8 +173,8 @@ The test helper follows the URL's path prefix, uses HTTPS when the URL is `https
 
 Verified on 2026-12-26:
 
-- **Local gateway — 18/18 API tests pass**: guards, static exposure (private files are 404), text/PNG/PPTX/Markdown/SVG round-trips, keep-metadata behaviour, idempotent second clean, unknown-format refusal, path redaction. The full Playwright walkthrough passes: inspection, options, cleaning, downloads, copy to clipboard, error recovery, unknown/empty files, keyboard tabs + skip link, dark mode and a 390 px mobile viewport; 41 requests, all local, no console or page errors.
-- **Built cPanel copy on a local PHP 8.3 dev server — 17 API tests pass, 1 skipped** (the gateway-only pre-read oversize check) **and the same Playwright walkthrough passes**. This is the build that was uploaded.
+- **Local gateway — 19/19 API tests pass**: guards, static exposure (private files are 404), the privacy page + footer link + labeled file input, text/PNG/PPTX/Markdown/SVG round-trips, keep-metadata behaviour, idempotent second clean, unknown-format refusal, path redaction. The full Playwright walkthrough passes: inspection, options, cleaning, downloads, copy to clipboard, error recovery, unknown/empty files, keyboard tabs + skip link, dark mode and a 390 px mobile viewport; 41 requests, all local, no console or page errors.
+- **Built cPanel copy on a local PHP 8.3 dev server — 18 API tests pass, 1 skipped** (the gateway-only pre-read oversize check) **and the same Playwright walkthrough passes**. The PHP rate limiter was also unit-tested (the 61st call from a synthetic address gets a 429 JSON response) and the bridge sweep was tested (two-hour-old temp folder removed, fresh one kept).
 - **Live HTTPS checks** — page, assets, `/api/meta`, `/api/inspect`, `/api/clean`, PNG detection, cross-origin/content-type rejections and the 403/404 deny rules all responded correctly over `https://sandgroper.net/aiwatermark/`. The host's firewall then temporarily blocked this IP after the burst of automated requests, so the full live test run wasn't repeated from here.
 - **axe-core accessibility audit: 0 violations** across 8 states (light/dark, desktop/mobile, idle/inspected/cleaned), WCAG 2.0–2.2 AA + best-practice tags.
 

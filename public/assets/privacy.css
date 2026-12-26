@@ -1,0 +1,214 @@
+/* Privacy page — extends app.css's tokens and header/footer styles. */
+
+.privacy {
+  max-width: 840px;
+  margin: 0 auto;
+  padding-top: clamp(34px, 6vw, 68px);
+  padding-bottom: clamp(24px, 4vw, 40px);
+}
+
+.privacy .kicker {
+  color: var(--accent-strong);
+}
+
+.privacy h1 {
+  margin: 12px 0 18px;
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 6.4vw, 4rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.privacy__lede {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: clamp(1.02rem, 0.4vw + 0.93rem, 1.13rem);
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+
+.privacy__updated {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.privacy__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 30px 0 6px;
+}
+
+.privacy__fact {
+  padding: 16px 16px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.privacy__fact-mark {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.privacy__fact strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.16rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.privacy__fact p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.privacy section {
+  margin-top: 34px;
+}
+
+.privacy h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.4vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.privacy p {
+  margin: 0 0 12px;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+
+.privacy p:last-child {
+  margin-bottom: 0;
+}
+
+.privacy ul {
+  margin: 8px 0 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.privacy li {
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+
+.privacy strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.privacy code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.privacy a {
+  color: var(--accent-strong);
+  text-underline-offset: 3px;
+}
+
+.privacy a:hover {
+  color: var(--ink);
+}
+
+.privacy__table-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.privacy__table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.privacy__table th,
+.privacy__table td {
+  padding: 12px 14px;
+  vertical-align: top;
+  text-align: left;
+}
+
+.privacy__table thead th {
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.privacy__table tbody th {
+  width: 25%;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.privacy__table tbody td {
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.83rem;
+  line-height: 1.6;
+}
+
+.privacy__table tbody tr:last-child th,
+.privacy__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 720px) {
+  .privacy__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .privacy__fact {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    column-gap: 4px;
+    align-items: start;
+    padding: 13px 14px;
+  }
+
+  .privacy__fact-mark {
+    grid-row: 1 / span 2;
+    margin: 2px 0 0;
+  }
+
+  .privacy__fact p {
+    grid-column: 2;
+  }
+}

@@ -156,6 +156,29 @@ class GatewayTests(unittest.TestCase):
             self.assertTrue(h["content-type"].startswith(ctypes), (path, h["content-type"]))
             self.assertGreater(len(body), 50)
 
+    def test_privacy_notice_is_linked_and_served(self):
+        page = request("GET", "/")[2].decode("utf-8")
+        self.assertIn('href="privacy.html"', page)
+        self.assertIn('aria-label="Choose a file to check"', page)
+
+        status, hdrs, raw = request("GET", "/privacy.html")
+        self.assertEqual(status, 200)
+        self.assertTrue(hdrs["content-type"].startswith("text/html"))
+        self.assertIn("default-src 'self'", hdrs.get("content-security-policy", ""))
+        notice = raw.decode("utf-8")
+        for phrase in [
+            "What happens to your files",
+            "How long it is kept",
+            "Rate-limit counter",
+            "Layer B",
+            "github.com/oicurmt3/aiwatermark/issues",
+        ]:
+            self.assertIn(phrase, notice)
+
+        status, hdrs, raw = request("GET", "/assets/privacy.css")
+        self.assertEqual(status, 200)
+        self.assertTrue(hdrs["content-type"].startswith("text/css"))
+
     def test_private_files_are_not_served(self):
         for path in [
             "/server/app.py",
