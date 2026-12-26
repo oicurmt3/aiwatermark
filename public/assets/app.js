@@ -298,7 +298,7 @@
       h('span', { class: 'dropzone__hint', id: 'dropzone-hint' }, 'Text, images, documents, audio and video · one file at a time'),
       h('span', { class: 'dropzone__formats' },
         state.meta.hosted
-          ? `Up to ${limit} · processed on this server, not stored`
+          ? `Up to ${limit} · uploaded to this server, not stored`
           : `Up to ${limit} · stays on this computer`),
     );
   }
@@ -949,7 +949,7 @@
       if (flow.phase === 'checking') {
         out.push(buildWorking('Checking for marks…',
           state.meta.hosted
-            ? `${formatBytes(flow.file.size)} · processed on this server, not stored`
+            ? `${formatBytes(flow.file.size)} · uploaded to this server, not stored`
             : `${formatBytes(flow.file.size)} · this stays on your computer`));
       } else if (flow.phase === 'failed') {
         out.push(buildErrorAlert(flow.error || 'The check failed.', 'retry-file'));
@@ -995,7 +995,7 @@
     return h('div', { class: 'text-form' },
       h('label', { class: 'text-form__label', for: 'text-input' },
         'Text to check',
-        h('small', {}, state.meta.hosted ? 'Processed here, not stored' : 'Stays in this tab'),
+        h('small', {}, state.meta.hosted ? 'Uploaded to this server, not stored' : 'Stays in this tab'),
       ),
       h('textarea', {
         class: 'textarea',

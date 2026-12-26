@@ -30,24 +30,24 @@ VENDOR = ROOT / "vendor" / "watermarks-remover"
 HOSTED_COPY_CHANGES = [
     (
         "A private, local cleaner for invisible Unicode",
-        "A private web cleaner for invisible Unicode",
+        "A web cleaner for invisible Unicode",
     ),
     (
         "Private by design — runs on this computer",
-        "Private by design — no accounts, no stored files",
+        "Uploaded over HTTPS — processed on this server, not stored",
     ),
     (
         "No uploads. No accounts. No telemetry.",
-        "No accounts. No stored files. No telemetry.",
+        "Files you check are uploaded to this server for processing. No accounts. No stored files. No telemetry.",
     ),
     (
         "Local only — nothing leaves this computer",
-        "Private — processed by this server, not stored",
+        "Uploaded to this server — processed, not stored",
     ),
-    (">Local only<", ">Private<"),
+    (">Local only<", ">Server-processed<"),
     (
         "Nothing is uploaded either way — the work happens on this computer.",
-        "The work happens on this server; files aren't kept.",
+        "Your browser uploads the file to this server; it is processed there and not kept.",
     ),
     (
         "The file stays on this computer from start to finish.",
